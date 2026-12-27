@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinBase Support Assistant</title>
+<style>
+  * { box-sizing: border-box; font-family: Arial, sans-serif; }
+  body { margin:0; background:#eef2f7; }
+  header { background:#0b3d91; color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; opacity:.85; font-size:14px; }
+  main { max-width:820px; margin:20px auto; padding:0 16px 30px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:16px; }
+  .card { background:#fff; border:1px solid #d7e0ec; border-radius:10px; padding:12px; cursor:pointer; }
+  .card b { color:#0b3d91; }
+  .card span { display:block; color:#555; font-size:13px; margin-top:4px; }
+  #chat { background:#fff; border-radius:12px; padding:16px; min-height:320px; }
+  .msg { margin:10px 0; padding:12px 14px; border-radius:12px; line-height:1.5; white-space:pre-wrap; }
+  .user { background:#0b3d91; color:#fff; margin-left:15%; }
+  .bot { background:#f1f5fa; margin-right:10%; }
+  .sources { font-size:13px; color:#0b3d91; margin-top:10px; border-top:1px solid #d7e0ec; padding-top:8px; }
+  .row { display:flex; gap:8px; margin-top:14px; }
+  input { flex:1; padding:13px; border:1px solid #b9c7d8; border-radius:10px; font-size:15px; }
+  button { background:#0b3d91; color:#fff; border:0; padding:0 22px; border-radius:10px; cursor:pointer; font-size:15px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FinBase Support</h1>
+  <p>AI-powered financial assistance &middot; answers from the FinBase knowledge base with sources</p>
+</header>
+<main>
+  <div class="cards">
+    <div class="card" onclick="ask('What is the minimum fixed deposit amount?')"><b>Fixed Deposits</b><span>Interest rates and maturity</span></div>
+    <div class="card" onclick="ask('When will a failed UPI transaction be reversed?')"><b>Payments &amp; UPI</b><span>Refunds and limits</span></div>
+    <div class="card" onclick="ask('What are the credit card annual fees and cashback benefits?')"><b>Credit Cards</b><span>Fees and rewards</span></div>
+    <div class="card" onclick="ask('What are the personal loan foreclosure charges?')"><b>Personal Loans</b><span>EMI and foreclosure</span></div>
+    <div class="card" onclick="ask('What documents are accepted for KYC?')"><b>KYC &amp; Security</b><span>Verification and fraud</span></div>
+    <div class="card" onclick="ask('When is savings account interest credited?')"><b>Savings Accounts</b><span>Interest and charges</span></div>
+  </div>
+  <div id="chat">
+    <div class="msg bot">Hello! Ask me anything about FinBase financial products and services.</div>
+  </div>
+  <div class="row">
+    <input id="q" placeholder="Ask your question..." onkeydown="if(event.key==='Enter')send()">
+    <button onclick="send()">Send</button>
+  </div>
+</main>
+<script>
+const chat = document.getElementById('chat');
+function add(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.textContent = text;
+  chat.appendChild(d);
+  d.scrollIntoView();
+  return d;
+}
+async function ask(question) {
+  add(question, 'user');
+  const wait = add('Searching knowledge base...', 'bot');
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: question, conversation_id: 'web'})
+    });
+    const d = await r.json();
+    wait.textContent = d.answer;
+    if (d.sources && d.sources.length) {
+      const s = document.createElement('div');
+      s.className = 'sources';
+      s.textContent = 'Sources: ' + d.sources.map(x =>
+        x.document + ' (' + x.category + ', page ' + x.page + ')').join(' | ');
+      wait.appendChild(s);
+    }
+  } catch (e) {
+    wait.textContent = 'Something went wrong. Please try again.';
+  }
+}
+function send() {
+  const input = document.getElementById('q');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  ask(q);
+}
+</script>
+</body>
+</html>
