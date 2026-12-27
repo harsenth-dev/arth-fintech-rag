@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+  <title id="title">FinBase RAG Customer Support Architecture</title>
+  <desc id="desc">Black and white architecture diagram showing PDF ingestion, stored vector knowledge, and customer question answering with Gemini.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#111" />
+    </marker>
+    <style>
+      .panel { fill: #fff; stroke: #111; stroke-width: 3; }
+      .box { fill: #fff; stroke: #111; stroke-width: 2.5; rx: 12; }
+      .line { fill: none; stroke: #111; stroke-width: 3.5; marker-end: url(#arrow); stroke-linecap: round; stroke-linejoin: round; }
+      .title { font: 700 28px Arial, sans-serif; fill: #111; }
+      .head { font: 700 22px Arial, sans-serif; fill: #111; }
+      .label { font: 20px Arial, sans-serif; fill: #111; }
+      .small { font: 17px Arial, sans-serif; fill: #111; }
+      .branch { font: 700 17px Arial, sans-serif; fill: #111; }
+    </style>
+  </defs>
+  <rect width="1600" height="1120" fill="#fff" />
+  <text x="800" y="42" text-anchor="middle" class="title">FinBase RAG Customer Support Architecture</text>
+
+  <!-- Three columns keep the offline and live request flows distinct. -->
+  <rect x="30" y="65" width="450" height="1025" rx="18" class="panel" />
+  <rect x="510" y="65" width="350" height="1025" rx="18" class="panel" />
+  <rect x="890" y="65" width="680" height="1025" rx="18" class="panel" />
+  <text x="255" y="108" text-anchor="middle" class="head">1. DOCUMENT INGESTION</text>
+  <text x="685" y="108" text-anchor="middle" class="head">2. STORED KNOWLEDGE</text>
+  <text x="1230" y="108" text-anchor="middle" class="head">3. QUESTION ANSWERING</text>
+
+  <!-- Ingestion flow -->
+  <rect x="75" y="140" width="360" height="62" class="box" />
+  <text x="255" y="179" text-anchor="middle" class="label">Six FinBase PDF documents</text>
+  <path d="M255 202 V228" class="line" />
+
+  <rect x="75" y="232" width="360" height="62" class="box" />
+  <text x="255" y="258" text-anchor="middle" class="label">Extract page text</text>
+  <text x="255" y="282" text-anchor="middle" class="small">pypdf</text>
+  <path d="M255 294 V320" class="line" />
+
+  <rect x="75" y="324" width="360" height="62" class="box" />
+  <text x="255" y="350" text-anchor="middle" class="label">Clean text</text>
+  <text x="255" y="374" text-anchor="middle" class="small">Normalize whitespace</text>
+  <path d="M255 386 V412" class="line" />
+
+  <rect x="75" y="416" width="360" height="72" class="box" />
+  <text x="255" y="445" text-anchor="middle" class="label">Split into chunks</text>
+  <text x="255" y="473" text-anchor="middle" class="small">800 characters · 100 overlap</text>
+  <path d="M255 488 V512" class="line" />
+
+  <rect x="75" y="516" width="360" height="72" class="box" />
+  <text x="255" y="545" text-anchor="middle" class="label">Attach source metadata</text>
+  <text x="255" y="573" text-anchor="middle" class="small">Document · category · page</text>
+  <path d="M255 588 V612" class="line" />
+
+  <rect x="75" y="616" width="360" height="72" class="box" />
+  <text x="255" y="645" text-anchor="middle" class="label">Create embeddings</text>
+  <text x="255" y="673" text-anchor="middle" class="small">FastEmbed ONNX · all-MiniLM-L6-v2</text>
+
+  <!-- Persisted artifacts -->
+  <rect x="550" y="516" width="270" height="72" class="box" />
+  <text x="685" y="545" text-anchor="middle" class="label">chunks.pkl</text>
+  <text x="685" y="573" text-anchor="middle" class="small">Chunk text + source metadata</text>
+  <path d="M435 552 H550" class="line" />
+
+  <rect x="550" y="616" width="270" height="72" class="box" />
+  <text x="685" y="645" text-anchor="middle" class="label">FAISS IndexFlatIP</text>
+  <text x="685" y="673" text-anchor="middle" class="small">Normalized vector embeddings</text>
+  <path d="M435 652 H550" class="line" />
+
+  <!-- Live request flow -->
+  <rect x="1000" y="140" width="460" height="62" class="box" />
+  <text x="1230" y="179" text-anchor="middle" class="label">Customer asks a question</text>
+  <path d="M1230 202 V228" class="line" />
+
+  <rect x="1000" y="232" width="460" height="62" class="box" />
+  <text x="1230" y="271" text-anchor="middle" class="label">React chat interface</text>
+  <path d="M1230 294 V320" class="line" />
+
+  <rect x="1000" y="324" width="460" height="62" class="box" />
+  <text x="1230" y="363" text-anchor="middle" class="label">FastAPI · /api/chat</text>
+  <path d="M1230 386 V412" class="line" />
+
+  <rect x="1000" y="416" width="460" height="62" class="box" />
+  <text x="1230" y="442" text-anchor="middle" class="label">Embed the question</text>
+  <text x="1230" y="466" text-anchor="middle" class="small">Same model: all-MiniLM-L6-v2</text>
+  <path d="M1230 478 V502" class="line" />
+
+  <rect x="1000" y="506" width="460" height="132" class="box" />
+  <text x="1230" y="542" text-anchor="middle" class="label">FAISS retrieves top 4 chunks</text>
+  <text x="1230" y="576" text-anchor="middle" class="small">Vector similarity search</text>
+  <text x="1230" y="608" text-anchor="middle" class="small">Returns matching text and source details</text>
+  <path d="M820 552 H1000" class="line" />
+  <path d="M820 652 H940 V620 H1000" class="line" />
+
+  <path d="M1230 638 V666" class="line" />
+  <polygon points="1230,670 1420,728 1230,786 1040,728" fill="#fff" stroke="#111" stroke-width="3" />
+  <text x="1230" y="722" text-anchor="middle" class="label">Best relevance score</text>
+  <text x="1230" y="750" text-anchor="middle" class="label">at least 0.35?</text>
+
+  <!-- Yes branch -->
+  <text x="1245" y="808" text-anchor="start" class="branch">YES</text>
+  <path d="M1230 786 V822" class="line" />
+  <rect x="1000" y="826" width="460" height="66" class="box" />
+  <text x="1230" y="853" text-anchor="middle" class="label">Build context from retrieved chunks</text>
+  <text x="1230" y="879" text-anchor="middle" class="small">Include document and page metadata</text>
+  <path d="M1230 892 V916" class="line" />
+
+  <rect x="1000" y="920" width="460" height="86" class="box" />
+  <text x="1230" y="951" text-anchor="middle" class="label">Gemini 2.5 Flash</text>
+  <text x="1230" y="979" text-anchor="middle" class="small">Grounded prompt · answer only from context</text>
+  <text x="1230" y="999" text-anchor="middle" class="small">If unavailable, use retrieved passage fallback</text>
+  <path d="M1230 1006 V1030" class="line" />
+
+  <rect x="1000" y="1034" width="460" height="50" class="box" />
+  <text x="1230" y="1066" text-anchor="middle" class="label">Answer + source references · shown in chat</text>
+
+  <!-- No branch -->
+  <text x="1440" y="716" text-anchor="start" class="branch">NO</text>
+  <path d="M1420 728 H1500 V850" class="line" />
+  <rect x="1468" y="854" width="92" height="150" class="box" />
+  <text x="1514" y="892" text-anchor="middle" class="small">Abstain:</text>
+  <text x="1514" y="922" text-anchor="middle" class="small">information</text>
+  <text x="1514" y="952" text-anchor="middle" class="small">not found</text>
+  <text x="1514" y="982" text-anchor="middle" class="small">no sources</text>
+</svg>

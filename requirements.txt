@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+pypdf
+fastembed
+faiss-cpu
+numpy
+google-genai

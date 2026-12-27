@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: arth-fintech-rag
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: gemini-2.5-flash
+      - key: EMBEDDING_MODEL
+        value: sentence-transformers/all-MiniLM-L6-v2
+      - key: EMBEDDING_LOCAL_ONLY
+        value: "false"
+      - key: RETRIEVAL_TOP_K
+        value: "4"
+      - key: MIN_RELEVANCE
+        value: "0.35"
