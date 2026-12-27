@@ -109,6 +109,10 @@ def chat(q: Query):
         "confidence": round(best_score, 3),
     }
 
-@app.get("/", response_class=HTMLResponse)
-def home():
-    return open("index.html", encoding="utf-8").read()
+from fastapi.staticfiles import StaticFiles
+if os.path.isdir("frontend/dist"):
+    app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="frontend")
+else:
+    @app.get("/", response_class=HTMLResponse)
+    def home():
+        return open("index.html", encoding="utf-8").read()
