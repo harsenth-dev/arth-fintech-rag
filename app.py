@@ -28,25 +28,37 @@ def chunk_text(text, size=800, overlap=100):
         start += size - overlap
     return chunks
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
+model = None
+index = None
 chunks, sources = [], []
 
-for path in sorted(glob.glob("data/*.pdf")):
-    name = os.path.basename(path)
-    reader = PdfReader(path)
-    for i, page in enumerate(reader.pages):
-        for piece in chunk_text(clean(page.extract_text())):
-            chunks.append(piece)
-            sources.append({
-                "document": name,
-                "category": CATEGORIES.get(name, "General"),
-                "page": i + 1,
-            })
+def load_rag():
+    global model, index, chunks, sources
+    if index is not None:
+        return
+    model = SentenceTransformer("all-MiniLM-L6-v2")
+    chunks, sources = [], []
 
-embeddings = model.encode(chunks, normalize_embeddings=True).astype("float32")
-index = faiss.IndexFlatIP(embeddings.shape[1])
-index.add(embeddings)
-print("Loaded chunks:", len(chunks))
+    for path in sorted(glob.glob("data/*.pdf")):
+        name = os.path.basename(path)
+        reader = PdfReader(path)
+        for i, page in enumerate(reader.pages):
+            for piece in chunk_text(clean(page.extract_text())):
+                chunks.append(piece)
+                sources.append({
+                    "document": name,
+                    "category": CATEGORIES.get(name, "General"),
+                    "page": i + 1,
+                })
+
+    embeddings = model.encode(chunks, normalize_embeddings=True).astype("float32")
+    index = faiss.IndexFlatIP(embeddings.shape[1])
+    index.add(embeddings)
+    print("Loaded chunks:", len(chunks))
+
+
+import threading
+threading.Thread(target=load_rag, daemon=True).start()
 
 app = FastAPI(title="FinBase Customer Support Assistant")
 
@@ -69,6 +81,7 @@ def health():
 
 @app.post("/api/chat")
 def chat(q: Query):
+    load_rag()
     question = q.question.strip()
     if not question:
         return {"answer": "Please enter a question.", "sources": [], "grounded": False}
